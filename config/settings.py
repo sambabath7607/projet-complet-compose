@@ -83,8 +83,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 # PostgreSQL si POSTGRES_HOST existe, sinon SQLite sur le PC.
-if os.environ.get("POSTGRES_HOST"):
-    DATABASES = {
+
+DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.environ["POSTGRES_DB"],
@@ -93,14 +93,7 @@ if os.environ.get("POSTGRES_HOST"):
             'HOST': os.environ["POSTGRES_HOST"],
             'PORT': os.environ.get("POSTGRES_PORT", "5432"),
         }
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
+}
 
 
 # Cache : Redis si REDIS_URL existe, sinon la mémoire du programme.
@@ -147,8 +140,16 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'  # rempli par collectstatic, lu par Nginx
+# Fichiers du site : styles, images, vidéos de présentation
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Fichiers envoyés par les utilisateurs : photos, vidéos, documents
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+
+
 
 
 # Email
