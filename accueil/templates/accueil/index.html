@@ -1,0 +1,104 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projet complet : Django et ses services</title>
+  <link rel="stylesheet" href="{% static 'accueil/style.css' %}">
+</head>
+<body>
+  <header>
+    <div class="cadre">
+      <h1>Un projet Django complet, service par service</h1>
+      <p>Un site en ligne n'est pas un seul programme. Ce projet montre les cinq services
+        qui travaillent ensemble, et le rôle de chacun.</p>
+      <nav aria-label="Sections de la page">
+        <a href="#services">Les services</a>
+        <a href="#entree">Qui reçoit les visiteurs ?</a>
+        <a href="#etapes">Les étapes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="cadre">
+    <section id="services">
+      <h2>Les cinq services</h2>
+      <div class="grille">
+        <article id="web">
+          <h3>Web</h3>
+          <p class="outil">Django</p>
+          <p>Le cœur du site. Il reçoit une demande, applique les règles, et fabrique la page.</p>
+          <p class="lien">Travaille avec : la base de données et Redis</p>
+        </article>
+        <article id="db">
+          <h3>Base de données</h3>
+          <p class="outil">PostgreSQL</p>
+          <p>La mémoire durable : les comptes, les articles, les commandes. Rien ne doit s'y perdre.</p>
+          <p class="lien">Travaille avec : Web</p>
+        </article>
+        <article id="redis">
+          <h3>Cache</h3>
+          <p class="outil">Redis</p>
+          <p>La mémoire rapide. Il garde un moment ce qui est souvent demandé, pour soulager la base.</p>
+          <p class="lien">Travaille avec : Web</p>
+        </article>
+        <article id="nginx">
+          <h3>Serveur web</h3>
+          <p class="outil">Nginx</p>
+          <p>Il donne directement les images et les styles, et transmet le reste à Django.</p>
+          <p class="lien">Travaille avec : Web, et Traefik selon le montage</p>
+        </article>
+        <article id="traefik">
+          <h3>Porte d'entrée</h3>
+          <p class="outil">Traefik</p>
+          <p>Il trouve les conteneurs tout seul, choisit le bon selon l'adresse, et gère HTTPS.</p>
+          <p class="lien">Travaille avec : Nginx ou Web</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="entree">
+      <h2>Qui reçoit les visiteurs ?</h2>
+      <p>Nginx et Traefik savent tous les deux faire <strong>reverse proxy</strong> : recevoir une
+        demande à la place du site, puis la transmettre au bon service. On va comparer deux montages.</p>
+      <div class="montages">
+        <article class="conseille">
+          <h3>Montage A : Traefik devant</h3>
+          <p class="note">Conseillé</p>
+          <ol class="chemin">
+            <li>Visiteur</li><li>Traefik</li><li>Nginx</li><li>Django</li>
+          </ol>
+          <p>Traefik gère HTTPS et l'adresse. Nginx donne les fichiers statiques. Chacun fait ce
+            qu'il fait le mieux, et ajouter un deuxième site est facile.</p>
+        </article>
+        <article>
+          <h3>Montage B : Nginx devant</h3>
+          <p class="note">Possible</p>
+          <ol class="chemin">
+            <li>Visiteur</li><li>Nginx</li><li>Traefik</li><li>Django</li>
+          </ol>
+          <p>Nginx gère HTTPS et reçoit tout. Traefik répartit ensuite vers les conteneurs. Utile
+            si Nginx est déjà installé sur le serveur.</p>
+        </article>
+      </div>
+      <p>Pour un seul petit site, <strong>un seul des deux suffit</strong>. On utilise les deux ici
+        pour apprendre.</p>
+    </section>
+
+    <section id="etapes">
+      <h2>Les étapes du projet</h2>
+      <ol class="etapes">
+        <li><strong>Django</strong> : la page d'accueil et les réglages.</li>
+        <li><strong>Web</strong> : mettre Django dans un conteneur.</li>
+        <li><strong>Base de données</strong> : passer à PostgreSQL et garder les données.</li>
+        <li><strong>Redis</strong> : ajouter le cache.</li>
+        <li><strong>Nginx</strong> : donner les fichiers statiques.</li>
+        <li><strong>Traefik</strong> : placer la porte d'entrée, puis comparer les deux montages.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer><div class="cadre">Projet d'apprentissage : Django et Docker Compose</div></footer>
+</body>
+</html>
