@@ -1,0 +1,5 @@
+# Git reconnaît seul les fichiers texte
+* text=auto
+
+# Les scripts gardent toujours les fins de ligne Linux
+*.sh text eol=lf
