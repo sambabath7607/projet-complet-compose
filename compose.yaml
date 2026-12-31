@@ -156,7 +156,7 @@ services:
       # Autoriser Traefik à envoyer du trafic vers ce service
       - "traefik.enable=true"
       # Routeur "site" : quel domaine arrive ici
-      - "traefik.http.routers.site.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.site.rule=Host(`${DOMAINE}`)"
       # Par quelle porte : websecure (443)
       - "traefik.http.routers.site.entrypoints=websecure"
       # HTTPS avec certificat demandé à Let's Encrypt
@@ -170,7 +170,7 @@ services:
   # SOCKET-PROXY : protège l'accès à Docker
   # =====================================================
   socket-proxy:
-    image: tecnativa/docker-socket-proxy:v0.6.0
+    image: ghcr.io/tecnativa/docker-socket-proxy:lts
     environment:
       CONTAINERS: "1"   # autorise la lecture des conteneurs
       POST: "0"         # refuse tous les ordres
@@ -207,6 +207,7 @@ services:
       - "--providers.docker=true"
       - "--providers.docker.endpoint=tcp://socket-proxy:2375"
       - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=projet_complet_compose_proxy"
       # Les deux portes d'entrée
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
