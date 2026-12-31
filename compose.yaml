@@ -26,6 +26,8 @@ services:
       - static:/app/staticfiles
       - media:/app/media
     # Seulement pour tester sur votre PC, jamais en production
+    expose:
+      - "8000"
     # ports:
     #   - "127.0.0.1:8000:8000"
 
@@ -69,6 +71,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?manque dans .env}
     volumes:
       - postgres_db:/var/lib/postgresql/data
+    expose:
+      - "5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -94,6 +98,8 @@ services:
     command: [ "sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\"" ]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?manque dans .env}
+    expose:
+      - "6379"
     healthcheck:
       test: [ "CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG" ]
       interval: 10s
@@ -124,6 +130,8 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    expose:
+      - "80"
     healthcheck:
       test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1/nginx-sante" ]
       interval: 10s
@@ -145,8 +153,90 @@ services:
       - frontend
       - proxy
 
-
-
+  # =====================================================
+  # SOCKET-PROXY : protège l'accès à Docker
+  # =====================================================
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.6.0
+    environment:
+      CONTAINERS: "1"   # autorise la lecture des conteneurs
+      POST: "0"         # refuse tous les ordres
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    expose:
+      - "2375"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2375/_ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+    networks:
+      - socket
+  # =====================================================
+  # TRAEFIK : reçoit les visiteurs et gère le HTTPS
+  # =====================================================
+  traefik:
+    image: traefik:v3
+    command:
+      # Où trouver les services : il demande au socket-proxy
+      - "--providers.docker=true"
+      - "--providers.docker.endpoint=tcp://socket-proxy:2375"
+      - "--providers.docker.exposedbydefault=false"
+      # Les deux portes d'entrée
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      # HTTP est renvoyé vers HTTPS
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      # Certificats Let's Encrypt
+      - "--certificatesresolvers.le.acme.email=${ACME_EMAIL:?manque dans .env}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      # Page de santé, pour le healthcheck
+      - "--ping=true"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - letsencrypt:/letsencrypt
+    depends_on:
+      socket-proxy:
+        condition: service_healthy
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      - public
+      - proxy
+      - socket
 
 
 
@@ -165,4 +255,5 @@ networks:
   proxy:
     internal: true
   public:
+  socket:
 
