@@ -152,6 +152,19 @@ services:
     networks:
       - frontend
       - proxy
+    labels:
+      # Autoriser Traefik à envoyer du trafic vers ce service
+      - "traefik.enable=true"
+      # Routeur "site" : quel domaine arrive ici
+      - "traefik.http.routers.site.rule=Host(`${DOMAIN}`)"
+      # Par quelle porte : websecure (443)
+      - "traefik.http.routers.site.entrypoints=websecure"
+      # HTTPS avec certificat demandé à Let's Encrypt
+      - "traefik.http.routers.site.tls=true"
+      - "traefik.http.routers.site.tls.certresolver=letsencrypt"
+      # Livraison : parler à Nginx sur son port 80 interne
+      - "traefik.http.services.site.loadbalancer.server.port=80"
+
 
   # =====================================================
   # SOCKET-PROXY : protège l'accès à Docker
@@ -238,22 +251,47 @@ services:
       - proxy
       - socket
 
-
-
-
-
 volumes:
+  # ── static ─────────────────────────────────────────
+  #    Utilisé par : web (écrit) + nginx (lit)
   static:
+
+  # ── media ──────────────────────────────────────────
+  #    Utilisé par : web (écrit) + nginx (lit)
   media:
+
+  # ── postgres_db ────────────────────────────────────
+  #    Utilisé par : db uniquement
   postgres_db:
 
+  # ── letsencrypt ────────────────────────────────────
+  #    Utilisé par : traefik uniquement (acme.json)
+  letsencrypt:
+
 networks:
-  frontend:
-    internal: true
-  backend:
-    internal: true
+  # ── public ─────────────────────────────────────────
+  #    Services : traefik
+  #    Rôle     : seul réseau ouvert sur Internet
+  #               (visiteurs + Let's Encrypt)
+  public:
+
+  # ── proxy ──────────────────────────────────────────
+  #    Services : traefik  <->  nginx
   proxy:
     internal: true
-  public:
-  socket:
 
+  # ── frontend ───────────────────────────────────────
+  #    Services : nginx  <->  web
+  frontend:
+    internal: true
+
+  # ── backend ────────────────────────────────────────
+  #    Services : web  <->  db, redis
+  backend:
+    internal: true
+
+  # ── socket ─────────────────────────────────────────
+  #    Services : traefik  <->  socket-proxy
+  #    Rôle     : lire Docker, sans accès à Internet
+  socket:
+    internal: true
