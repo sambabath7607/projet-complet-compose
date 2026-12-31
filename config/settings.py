@@ -83,15 +83,14 @@ TEMPLATES = [
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        # OBLIGATOIRES : pas de valeur par défaut
-        "NAME": os.environ["DB_NAME"],
-        "USER": os.environ["DB_USER"],
-        "PASSWORD": os.environ["DB_PASSWORD"],
-        # FACULTATIFS : localhost sur votre PC, "db" dans Compose
-        "HOST": os.environ.get("DB_HOST", "localhost"),
-        "PORT": os.environ.get("DB_PORT", "5432"),
+        "NAME": os.environ["POSTGRES_DB"],           # nom de la base
+        "USER": os.environ["POSTGRES_USER"],         # utilisateur PostgreSQL
+        "PASSWORD": os.environ["POSTGRES_PASSWORD"], # son mot de passe
+        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
     }
 }
+
 
 
 # ============================================================
