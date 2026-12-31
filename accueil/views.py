@@ -8,7 +8,6 @@ def page_accueil(request):
     return render(request, "accueil/index.html")
 
 
-
 def sante(request):
     """Répond à Docker que le site fonctionne."""
     return JsonResponse({"Service_Web: etat": "ok"})
