@@ -1,0 +1,65 @@
+services:
+  # ============================================================
+  #  WEB : Django avec Gunicorn
+  # ============================================================
+  web:
+    # ---------- 1. image et build ----------
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: projet-complet-web:local
+
+    # ---------- 2. env_file et environment ----------
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+
+    # ---------- 3. volumes et ports ----------
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+    # Seulement pour tester sur votre PC, jamais en production
+    # ports:
+    #   - "127.0.0.1:8000:8000"
+
+    # ---------- 4. depends_on, healthcheck, restart ----------
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "sante.py"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+    # ---------- 5. command, logging, deploy, networks ----------
+    command: ["sh", "demarrer.sh"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    networks:
+      - site
+      - donnees
+
+volumes:
+  static:
+  media:
+
+networks:
+  site:
+  donnees:
+    internal: true
