@@ -1,0 +1,40 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+# Jamais deux déploiements en même temps
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.workflow_run.head_sha }}
+      SSH_CIBLE: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+
+    steps:
+      - name: Préparer la connexion SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Déployer la version
+        run: |
+          ssh -i ~/.ssh/id_deploy "$SSH_CIBLE" "VERSION=$VERSION bash -s" <<'FIN'
+          set -e
+          cd /opt/projet-complet-compose
+          VERSION=$VERSION docker compose pull web
+          sed -i "s/^VERSION=.*/VERSION=$VERSION/" .env
+          docker compose up -d --no-build --wait
+          FIN
