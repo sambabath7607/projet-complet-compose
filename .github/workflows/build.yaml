@@ -8,7 +8,7 @@ on:
 
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -43,7 +43,13 @@ jobs:
             TAGS="$TAGS,$IMAGE:$BRANCHE,$IMAGE:latest"
           fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
-          
+              # ── release GitHub : seulement pour un tag v* ──
+      - name: Créer la release
+        if: startsWith(github.event.workflow_run.head_branch, 'v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
 
       - uses: docker/login-action@v4
         with:
